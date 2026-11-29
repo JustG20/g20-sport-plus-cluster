@@ -129,7 +129,7 @@
  *             resetG(), the app's restart or the switch between demo and car data.
  *   revarc    effect layer (shaders.js revarc): a segmented rev arc, the Rally theme's: centre "center" [x, y] (layer px, may
  *             sit below the layer), outer radius "r", "band" px (40), "start" / "sweep" degrees clockwise from 12 o'clock,
- *             "segments" (30), "split" (optional half-gap in degrees for mirrored arcs); colours, flash and scale as the shiftbar.
+ *             "segments" (30); colours, flash and scale as the shiftbar.
  *   tiles     effect layer (shaders.js tiles): the Dyno theme's readout tiles in ONE layer: the background (role "color",
  *             bg) and up to 14 rounded tiles "tiles": [{ id, x, y, w, h (target px), slot, bar (false: none), toggle }],
  *             each with a thin "accent" strip on top and a bar along the bottom for its slot's sensor (TILE_BAR; zoned
@@ -268,6 +268,7 @@ const ShiftScore = require('./shift_score');
 const visible = require('./visible');
 const sun = require('./sun');
 const textRaster = require('./hud_text');
+const twinTach = require('./twin_tach');
 const { paintIcon } = require('./icons');
 const shaders = require('./shaders');
 const calibration = require('./calibration');
@@ -295,7 +296,7 @@ const CLAIM_MS = 1000;
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
 // the widget types drawn as pixels (image layers, packed into sheets unless "own": true); the rest are shaders
-const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true, garland: true };
+const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, twinTach: true, nav: true, garland: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
 // an image layer is "stalled" until its first pixels reach cluster-render, which after a rebuild takes a second or two
 // through the upload budget: normal. Only one still stalled this long is logged as a problem (and its recovery)
@@ -694,7 +695,6 @@ class HudApp {
     }
     /** The same for an arc (Rally's revarc, symmetric about 12 o'clock): half the empty middle in radians, 0 = none. */
     _arcWing(w) {
-        if (isNum(w.split) && w.split > 0 && w.split < w.sweep / 2) return w.split * Math.PI / 180;
         const C = visible.CAMERA;
         if (!this._cameraOn() || !w.center || w.y + w.center[1] - w.r >= C[3]) return 0;
         const cx = w.x + w.center[0], half = Math.max(cx - C[0], C[2] - cx), inner = w.r - (w.band || 40);
@@ -1440,7 +1440,7 @@ class HudApp {
     _garlandHoliday(name, shown) {
         if (['grid', 'wincal', 'mapcal'].indexOf(name) >= 0 || shown.some((w) => ['grid', 'gridlabels', 'swatch', 'swatchimg'].indexOf(w.type) >= 0)) return null;
         const base = this.layoutTheme && THEMES[this.layoutTheme];
-        if (base && base.holidays) return null;
+        if (base && (base.holidays || base.garland === false)) return null;
         return this.holidayAt || null;
     }
 
@@ -2227,6 +2227,7 @@ class HudApp {
         } else if (w.type === 'gridlabels') this._paintGridLabels(x);
         else if (w.type === 'nav') this._navCreate(x);
         else if (w.type === 'garland') { x.tw = new Garland.Twinkle(w); this._blit(x, null, Garland.paint(w, x.tw.lvl, null)); }
+        else if (w.type === 'twinTach') x.tachPixels = twinTach.geometry(w);
         else if (w.type === 'icon') this._blit(x, null, paintIcon(w.icon, w.w, w.h, color(t, w.color || 'fg')));
         else if (w.type === 'sdash') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
@@ -2690,7 +2691,13 @@ class HudApp {
             x.c.uniform(x.ref, 'u_text', this._atlasCodes(x, s), { type: 'vec4' });
         } else if (w.type === 'nav') this._navUpdate(x, now, force);
         else if (w.type === 'garland') this._garlandTick(x, now);
-        else if (w.type === 'text') {
+        else if (w.type === 'twinTach') {
+            const rpm = this._raw('rpm');
+            const value = isNum(rpm) ? Math.round(Math.min(w.max, Math.max(0, rpm)) / 50) * 50 : 0;
+            if (!force && value === x.last) return;
+            x.last = value;
+            this._blitDiff(x, twinTach.paint(w, x.tachPixels, this.theme, value, this.setting('redline')));
+        } else if (w.type === 'text') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             let s = (w.navHide && this.navShown) || smartTemps.hidden(this, w) || !this._shownNow(w) ? '' : this._resolve(w.text);   // nav turn showing / "showWhen"
             let role = w.color || 'fg';
@@ -2906,8 +2913,11 @@ class HudApp {
             });
             // the setup level bars: the segment at round(signal) is lit (1-based; 0 = none)
             const lit = [0, 1, 2, 3].map((i) => {
-                const s = x.bars[i], v = s && s.signal ? this._raw(s.signal) : null;
-                return s && isNum(v) ? Math.max(0, Math.min(s.max || 1, Math.round(v))) : 0;
+                const s = x.bars[i], raw = s && s.signal ? this._raw(s.signal) : null;
+                if (!s || !isNum(raw)) return 0;
+                const total = s.max || 1;
+                const value = s.range ? total * (raw - s.range[0]) / (s.range[1] - s.range[0]) : raw;
+                return Math.max(0, Math.min(total, Math.round(value)));
             });
             const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|');
             if (!force && key === x.last) return;

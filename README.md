@@ -1,14 +1,16 @@
 # G20 Sport Plus Cluster
 
-An MGU Store app for the BMW G20 with iDrive 7 and a compatible digital instrument cluster. Twin uses two segmented tachometers, centered speed and gear, and side readouts. Its accent colours, gauge weight and readouts change with the drive mode.
+An MGU Store app for the BMW G20 with iDrive 7 and a compatible digital instrument cluster. The Twin layouts follow the supplied reference: silver-edged mirrored RPM blades, a red RPM marker, gear above the center line and speed below it, inset side panels, and outer fuel and oil-temperature dials.
 
-| Driving mode | Default display |
+| Driving mode | Right panel |
 | --- | --- |
-| Eco Pro | Twin Eco Pro. Mint tachometers, remaining range and fuel. |
-| Comfort | Twin Comfort. Silver tachometers with range, fuel and engine temperatures. |
-| Sport / Sport Individual | Twin Sport. Blue tachometers, boost, fuel and engine temperatures. |
-| Sport Plus | Twin Sport Plus. Wider red-orange tachometers, a shift-light row, boost, fuel and engine temperatures. |
-| Mode unavailable or unrecognised | Factory cluster. |
+| Eco Pro | Remaining range and fuel |
+| Comfort | Coolant temperature and remaining range |
+| Sport / Sport Individual | Torque and power |
+| Sport Plus | Power and coolant temperature |
+| Mode unavailable or unrecognised | Factory cluster |
+
+The left panel shows oil temperature and boost across all four Twin layouts. The factory bottom strip remains visible. The overlay does not generate a speed-limit sign.
 
 The default units are mph and °F. The app leaves room for the factory bottom strip. The G20 mode switch uses the existing iDrive FES signal and treats Sport Expert (value 2) as Sport Plus.
 
@@ -21,7 +23,7 @@ The default units are mph and °F. The app leaves room for the factory bottom st
 
 ## Update an existing GitHub source
 
-Copy this archive's extracted contents into your existing local GitHub repository, replacing the matching source files. Commit and push the changes to the branch MGU Store follows. In MGU Store, check for updates and update **G20 Sport Plus Cluster** to **1.2.0**.
+Copy this archive's extracted contents into your existing local GitHub repository, replacing the matching source files. Commit and push the changes to the branch MGU Store follows. In MGU Store, check for updates and update **G20 Sport Plus Cluster** to **1.3.0**.
 
 ## Parked check and rollback
 
