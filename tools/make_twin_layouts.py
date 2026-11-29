@@ -38,18 +38,18 @@ def make_layout(key, name, upper_right, lower_right):
                  upperCurve=1.0684, lowerCurve=0.5434, band=43, max=8000)
     bars = []
     widgets = [
-        widget("backdrop", "mdash", 0, 0, 1920, 636, z=1, card=[170, 550, 180, 54],
-               cardTop=[0.00130995, -1.417868, 468.53], cardFill=0.12,
+        widget("backdrop", "mdash", 0, 0, 1920, 660, z=1, referenceTrim=True, card=[170, 550, 180, 54],
+               cardTop=[0.00130995, -1.417868, 468.53], cardFill=0.021,
                cardCutR=[700.0, 106.2, 565.9], bladeGap=15,
                blade=dict(xm=528, ym=313, kTop=blade["upperCurve"], kBot=blade["lowerCurve"], round=blade["round"]),
-               gaugeL=dict(cx=244, cy=430, r=144, signal="fuel", min=0, max=1),
-               gaugeR=dict(cx=1654, cy=430, r=144, signal="oil", min=50, max=150),
-               mark=[926, 75, 1.2], line=[748, 359, 1172, 35], segbars=bars, segSlant=3),
+               gaugeL=dict(cx=244, cy=430, r=138, signal="fuel", min=0, max=1),
+               gaugeR=dict(cx=1654, cy=430, r=138, signal="oil", min=50, max=150),
+               mark=[931, 79, 1.03], line=[752, 357, 1168, 32], segbars=bars, segSlant=3),
         widget("tach_left", "twinTach", 496, 71, 245, 504, z=2, own=True, **blade),
         widget("tach_right", "twinTach", 1179, 71, 245, 504, z=2, own=True, mirror=True, **blade),
         text("gear", 735, 210, 450, 117, "{{gear}}", "m_gear"),
         text("speed", 780, 392, 360, 82, "{{speed}}", "m_speed"),
-        text("speed_unit", 1070, 403, 100, 29, "{{u:speedLc}}", "m_tiny"),
+        text("speed_unit", 1050, 392, 100, 29, "{{u:speedLc}}", "m_tiny"),
         text("drive_mode", 740, 491, 440, 29, "{{mode}}", "m_mid", "dim"),
         text("rpm_unit", 1199, 576, 220, 29, "1/min x1000", "m_tiny", "dim"),
     ]
@@ -68,10 +68,14 @@ def make_layout(key, name, upper_right, lower_right):
         text("oil_unit", 1800, 492, 60, 29, "{{u:temp}}", "m_tiny"),
     ])
     for i, (sensor, x, y) in enumerate([
-        ("oil", 242, 246), ("boost", 242, 344), (upper_right, 1467, 246), (lower_right, 1467, 435)
+        ("oil", 252, 235), ("boost", 252, 353), (upper_right, 1450, 243), (lower_right, 1450, 431)
     ]):
         label, value, signal, limits = READOUTS[sensor]
-        bars.append(dict(x=x, y=y+53, w=204, h=8, signal=signal, max=10, range=limits))
+        bars.append(dict(x=x, y=y+53, w=208, h=7, signal=signal, max=10, range=limits, continuous=True))
+        if i < 2:
+            icon = "oilcan" if sensor == "oil" else "gauge"
+            widgets.append(widget("panel_icon_" + str(i), "icon", x - 37, y + 25, 26, 25,
+                                  z=5, icon=icon, color="fg"))
         widgets.extend([
             text("panel_label_" + str(i), x, y, 204, 24, label, "v_label", "dim", "left"),
             text("panel_value_" + str(i), x, y+24, 204, 27, value, "head", "fg", "left"),

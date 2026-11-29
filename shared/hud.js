@@ -2319,6 +2319,8 @@ class HudApp {
             c.uniform(ref, 'u_cardTop', w.cardTop || [0, 0, -99999]);
             c.uniform(ref, 'u_cardCutR', w.cardCutR || [0, 0, 0]);
             c.uniform(ref, 'u_cardFill', [isNum(w.cardFill) ? w.cardFill : 0]);
+            c.uniform(ref, 'u_referenceTrim', [w.referenceTrim ? 1 : 0]);
+            c.uniform(ref, 'u_continuous', [0, 1, 2, 3].map((i) => bars[i] && bars[i].continuous ? 1 : 0));
             c.uniform(ref, 'u_blade', [isNum(b.xm) ? b.xm - w.x : 99999, (b.ym || 0) - w.y, b.kTop || 0, b.kBot || 0]);
             c.uniform(ref, 'u_bladeB', [b.round || 40, isNum(w.bladeGap) ? w.bladeGap : 14]);
             c.uniform(ref, 'u_line', w.line || [0, -99, 0, 1]);
@@ -2917,7 +2919,7 @@ class HudApp {
                 if (!s || !isNum(raw)) return 0;
                 const total = s.max || 1;
                 const value = s.range ? total * (raw - s.range[0]) / (s.range[1] - s.range[0]) : raw;
-                return Math.max(0, Math.min(total, Math.round(value)));
+                return Math.max(0, Math.min(total, s.continuous ? Math.round(value * 20) / 20 : Math.round(value)));
             });
             const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|');
             if (!force && key === x.last) return;

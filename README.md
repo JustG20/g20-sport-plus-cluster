@@ -10,7 +10,7 @@ An MGU Store app for the BMW G20 with iDrive 7 and a compatible digital instrume
 | Sport Plus | Power and coolant temperature |
 | Mode unavailable or unrecognised | Factory cluster |
 
-The left panel shows oil temperature and boost across all four Twin layouts. The factory bottom strip remains visible. The overlay does not generate a speed-limit sign.
+The left panel shows oil temperature and boost across all four Twin layouts. Version 1.3.1 darkens and textures the inset panels, tones down the corner dials, and uses continuous telemetry bars. The factory bottom strip remains visible. The overlay does not generate a speed-limit sign.
 
 The default units are mph and °F. The app leaves room for the factory bottom strip. The G20 mode switch uses the existing iDrive FES signal and treats Sport Expert (value 2) as Sport Plus.
 
@@ -23,7 +23,7 @@ The default units are mph and °F. The app leaves room for the factory bottom st
 
 ## Update an existing GitHub source
 
-Copy this archive's extracted contents into your existing local GitHub repository, replacing the matching source files. Commit and push the changes to the branch MGU Store follows. In MGU Store, check for updates and update **G20 Sport Plus Cluster** to **1.3.0**.
+Copy this archive's extracted contents into your existing local GitHub repository, replacing the matching source files. Commit and push the changes to the branch MGU Store follows. In MGU Store, check for updates and update **G20 Sport Plus Cluster** to **1.3.1**.
 
 ## Parked check and rollback
 

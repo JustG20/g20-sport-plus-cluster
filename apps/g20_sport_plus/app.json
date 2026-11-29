@@ -2,7 +2,7 @@
   "id": "g20_sport_plus",
   "title": "G20 Sport Plus Cluster",
   "description": "An original dual-tach instrument cluster that changes with Eco Pro, Comfort, Sport and Sport Plus.",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "vendor": "custom",
   "loggingId": "OG20",
   "autostart": true,
