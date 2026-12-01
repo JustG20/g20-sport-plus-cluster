@@ -1,15 +1,15 @@
 # G20 Sport Plus Cluster
 
-Version 1.6.1 is an ID7 **parked test build** for the BMW G20. It uses an original M340i-inspired twin-tach layout. Eco Pro, Comfort, Sport, and Sport Plus each have an on-screen label and accent. You can set the left and right panels independently to G-meter, tires, engine temperatures, or music. Values depend on the iDrive signals available on your head unit.
+Version 1.6.2 is an ID7 **parked test build** for the BMW G20. It uses an original M340i-inspired twin-tach layout. Eco Pro, Comfort, Sport, and Sport Plus each have an on-screen label and accent. You can set the left and right panels independently to G-meter, tires, engine temperatures, or music. Values depend on the iDrive signals available on your head unit.
 
-The build starts with its parked overlay off. It needs fresh Park, zero-speed, and clear Check Control signals before it draws. Leaving Park, moving, receiving a BMW warning, or losing a required signal releases its layers. Missing or unrecognized warning status keeps the overlay off. The BMW bottom strip is kept clear, and active diagnostics and Waze hosting are disabled in this build.
+The build starts with its parked overlay off. It needs fresh Park, zero-speed, and clear Check Control signals before it draws. On cars without the primary gearbox reading, a fresh explicit Park from the selector can confirm Park. Leaving Park, moving, receiving a BMW warning, or losing a required signal releases its layers. Missing or unrecognized warning status keeps the overlay off. The BMW bottom strip is kept clear, and active diagnostics and Waze hosting are disabled in this build.
 
 ## Update an existing GitHub source
 
 1. Unzip the source archive and open your existing repository in Finder from GitHub Desktop.
 2. Copy the contents of the extracted `g20-sport-plus-cluster` folder into your repository root. Replace the matching files so `mgu-repo.json` and `apps/` sit at the root.
 3. Commit and push through GitHub Desktop. GitHub's desktop-only preview folder can remain in the repository.
-4. With the car stationary, check the existing source in MGU Store for version 1.6.1. This app requires the separate **cluster-render** service. The Store builds the source with the head unit SDK.
+4. With the car stationary, check the existing source in MGU Store for version 1.6.2. This app requires the separate **cluster-render** service. The Store builds the source with the head unit SDK.
 
 ## Parked validation
 

@@ -1,5 +1,10 @@
 # Changes
 
+## 1.6.2
+
+- Accept a fresh explicit selector Park on head units that do not provide the primary gearbox signal.
+- Continue to require zero speed and clear BMW Check Control status.
+
 ## 1.6.1
 
 - Report which required parked-test signal is missing, stale or unconfirmed.

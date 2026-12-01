@@ -31,6 +31,8 @@ const TRANSMISSION = 'de.bmw.infrastructure.VehicleInformation';
 const feedCheck = (list) => unit.feed(CC, 'basicList', list);
 const feedPark = (stage) => unit.feed(TRANSMISSION, 'statusGearboxDrive',
     { statusActualStageDrive: stage, statusActualGearDrive: 'N_OR_P' });
+const feedSelector = (selection) => unit.feed(TRANSMISSION, 'DataPowerTrain2',
+    { statusGearSelectionDrive: selection });
 const feedSpeed = (speed) => unit.feed('de.bmw.infotainment.vehicle.Vehicle2',
     'statusCarSpeed2', { speedVehicleCentreOfGravity: speed });
 const mode = (value) => unit.feed('de.bmw.infotainment.drivingexcitement.FES',
@@ -65,13 +67,22 @@ try {
     expectOff('Enable Parked cluster test to start');
     unit.settings.values.parkedTest = true;
     expectOff('Park: no signal | Speed: no signal');
-    unit.feed(TRANSMISSION, 'DataPowerTrain2', { statusGearSelectionDrive: 'P' });
-    expectOff('Park: no signal, selector P | Speed: no signal');
-    feedPark('P');
+    feedSelector('P');
     expectOff('Park: confirmed | Speed: no signal');
     feedSpeed(0);
     expectOff('Park and zero confirmed | Check Control: no signal');
     feedCheck([]);
+    expectMode('twin_comfort');
+    feedSelector('NP');
+    expectOff('Park: not confirmed (selector NP) | Speed: zero confirmed');
+    feedSelector(3);
+    expectMode('twin_comfort');
+    now += 1700;
+    feedSpeed(0);
+    expectOff('Park: selector stale (3) | Speed: zero confirmed');
+    feedSelector('P');
+    expectMode('twin_comfort');
+    feedPark('P');
     for (const [raw, layout] of [[7, 'twin_eco'], [4, 'twin_comfort'], [1, 'twin_sport'],
         [2, 'twin_sport_plus'], [4, 'twin_comfort']]) {
         mode(raw);
@@ -92,8 +103,9 @@ try {
     assert.strictEqual(hud.car.data().rpm, 800);
     assert.strictEqual(hud.car.data().speed, 0);
     assert.strictEqual(hud.car.data().stage, 'P');
-    unit.feed(TRANSMISSION, 'DataPowerTrain2', { statusGearSelectionDrive: 'R' }); expectOff('Park: blocked by selector (R) | Speed: zero confirmed');
-    feedPark('P'); expectMode('twin_comfort');
+    feedSelector('R'); expectOff('Park: blocked by selector (R) | Speed: zero confirmed');
+    feedPark('P'); expectOff('Park: blocked by selector (R) | Speed: zero confirmed');
+    feedSelector('P'); expectMode('twin_comfort');
     feedPark('N'); expectOff();
     feedPark('P'); expectMode('twin_comfort');
     feedSpeed(64); expectOff('Park: confirmed | Speed: zero not confirmed (raw 64)');

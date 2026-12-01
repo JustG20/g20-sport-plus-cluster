@@ -2,7 +2,7 @@
   "id": "g20_sport_plus",
   "title": "G20 Sport Plus Cluster",
   "description": "An original dual-tach cluster for parked testing with Eco Pro, Comfort, Sport and Sport Plus.",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "vendor": "custom",
   "loggingId": "OG20",
   "autostart": false,
@@ -59,7 +59,7 @@
     },
     "de.bmw.infrastructure.VehicleInformation": {
       "statusGearboxDrive": "rs",
-      "DataPowerTrain2": "s"
+      "DataPowerTrain2": "rs"
     },
     "de.bmw.infotainment.KombiIF": {
       "statusRangeTankStatus": "rs"
