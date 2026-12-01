@@ -40,10 +40,11 @@ let now = wallClock();
 Date.now = () => now;
 const tick = () => hud._tick();
 
-function expectOff() {
+function expectOff(status) {
     tick();
     assert.strictEqual(hud.activeName, 'off');
     assert.strictEqual(hud._layerRefs().length, 0);
+    if (status) assert.strictEqual(hud.statusText(), status);
 }
 
 function expectMode(layout) {
@@ -60,9 +61,17 @@ function expectMode(layout) {
 let success = false;
 try {
     hud.start();
-    feedPark('P'); feedSpeed(0); feedCheck([]); mode(4);
-    expectOff(); // default
+    mode(4);
+    expectOff('Enable Parked cluster test to start');
     unit.settings.values.parkedTest = true;
+    expectOff('Park: no signal | Speed: no signal');
+    unit.feed(TRANSMISSION, 'DataPowerTrain2', { statusGearSelectionDrive: 'P' });
+    expectOff('Park: no signal, selector P | Speed: no signal');
+    feedPark('P');
+    expectOff('Park: confirmed | Speed: no signal');
+    feedSpeed(0);
+    expectOff('Park and zero confirmed | Check Control: no signal');
+    feedCheck([]);
     for (const [raw, layout] of [[7, 'twin_eco'], [4, 'twin_comfort'], [1, 'twin_sport'],
         [2, 'twin_sport_plus'], [4, 'twin_comfort']]) {
         mode(raw);
@@ -83,16 +92,16 @@ try {
     assert.strictEqual(hud.car.data().rpm, 800);
     assert.strictEqual(hud.car.data().speed, 0);
     assert.strictEqual(hud.car.data().stage, 'P');
-    unit.feed(TRANSMISSION, 'DataPowerTrain2', { statusGearSelectionDrive: 'R' }); expectOff();
+    unit.feed(TRANSMISSION, 'DataPowerTrain2', { statusGearSelectionDrive: 'R' }); expectOff('Park: blocked by selector (R) | Speed: zero confirmed');
     feedPark('P'); expectMode('twin_comfort');
     feedPark('N'); expectOff();
     feedPark('P'); expectMode('twin_comfort');
-    feedSpeed(64); expectOff();
+    feedSpeed(64); expectOff('Park: confirmed | Speed: zero not confirmed (raw 64)');
     feedSpeed(0); expectMode('twin_comfort');
     mode(255); expectOff();
     mode(4); expectMode('twin_comfort');
     feedCheck([{ ccmId: 1, activeState: 'AKTIV' }]); expectOff();
-    feedCheck({}); expectOff();
+    feedCheck({}); expectOff('Park and zero confirmed | Check Control: active or unknown');
     feedCheck([]); expectMode('twin_comfort');
     unit.feed('de.bmw.infotainment.KombiInterface_2', 'newCCMessage', {});
     expectOff();

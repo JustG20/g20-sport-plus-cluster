@@ -1,5 +1,9 @@
 # Changes
 
+## 1.6.1
+
+- Report which required parked-test signal is missing, stale or unconfirmed.
+
 ## 1.6.0
 
 - Added opt-in parked testing with Check Control, gear and speed gates.
