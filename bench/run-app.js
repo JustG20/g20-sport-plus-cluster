@@ -102,6 +102,9 @@ setInterval(() => {
     hu.feed('de.bmw.infotainment.KombiIF', 'statusRangeTankStatus', { fluidLevelFuelTank: Math.round(num('fuelL', 40)), range: Math.round(num('range', 450)) });
     // BMW's vehicle state (the switch-off guard, shared/vehicle_state.js), only when the POST carries `condition`
     // (a number such as 10, 12, 5, or a name such as 'FAHREN'): without it the app sees no state, as on an older car
+    if (Object.prototype.hasOwnProperty.call(v, 'checkControl')) {
+        hu.feed('de.bmw.infotainment.checkcontrol.CheckControlMaster', 'basicList', v.checkControl);
+    }
     if (manual.condition !== undefined && manual.condition !== null) hu.feed('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: manual.condition });
     hu.feed('de.bmw.infrastructure.EnvironmentalInformation', 'ExteriorTemperature', { temperatureExterior: Math.round((num('ambient', 22) + 40) / 0.5) });
     // the car's display units (bar, C), so the tyre values below read as 0.1 bar and C + 40; the shifter programme from `program` (S / M)

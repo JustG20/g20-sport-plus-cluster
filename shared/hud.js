@@ -269,6 +269,7 @@ const visible = require('./visible');
 const sun = require('./sun');
 const textRaster = require('./hud_text');
 const twinTach = require('./twin_tach');
+const twinPanel = require('./twin_panel');
 const { paintIcon } = require('./icons');
 const shaders = require('./shaders');
 const calibration = require('./calibration');
@@ -296,7 +297,7 @@ const CLAIM_MS = 1000;
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
 // the widget types drawn as pixels (image layers, packed into sheets unless "own": true); the rest are shaders
-const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, twinTach: true, nav: true, garland: true };
+const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, twinTach: true, twinPanel: true, nav: true, garland: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
 // an image layer is "stalled" until its first pixels reach cluster-render, which after a rebuild takes a second or two
 // through the upload budget: normal. Only one still stalled this long is logged as a problem (and its recovery)
@@ -844,6 +845,14 @@ class HudApp {
             playerMetadata: (v) => this._mediaFeed('meta', v),
             trackProgress: (v) => this._mediaFeed('progress', v),
         };
+        if (this.config.parkedTest) {
+            const ParkedTest = require('./parked_test');
+            this.parkedTest = new ParkedTest();
+            const watches = this.parkedTest.watches();
+            Object.keys(watches).forEach((iface) => {
+                extra[iface] = Object.assign({}, extra[iface], watches[iface]);
+            });
+        }
         this.car = new Car(this.ctx, ['rpm', 'speed', 'temps', 'accel', 'gear', 'torque'], extra);
         // "Play demo": this.car becomes the show's stand-in (the car's own data unless the show plays)
         this.demo = new DemoShow(this.car, this._demoHooks(), this.log);
@@ -884,6 +893,7 @@ class HudApp {
         });
         c.on('disconnected', () => {
             this.log.warn('cluster-render disconnected' + tag + ', client will retry');
+            if (this.parkedTest) this._layerRefs().forEach((r) => r.c.drop(r.ref));
             if (ci === this.hostCi && this.waze) this.waze.hostState(null);
             this._status();
         });
@@ -983,7 +993,7 @@ class HudApp {
         this.statusTimer = setInterval(() => this._guard('status', () => this._status()), 5000);
         if (this.target === 'hud') this.claimTimer = setInterval(() => this._guard('hud claim', () => this._hudClaim()), CLAIM_MS);
         this._status();
-        this._startDme();
+        if (this.config.diagnosticPolling !== false) this._startDme();
         if (this.waze) { this.waze.start(); this._wazeWant(); }
         this.screen.start();
     }
@@ -1197,8 +1207,19 @@ class HudApp {
         if (this.screen && this.screen.yielded) return 'off';
         if (this.claimBy) return 'off';
         if (this.vstate.hold()) return 'off';           // the switch-off guard (_vehKeep keeps what is up at 8)
-        return this._chosenName();
+        const name = this._chosenName();
+        if (this.parkedTest) {
+            if (this._parkedTestReason() || !/^twin_(eco|comfort|sport|sport_plus)$/.test(name)) return 'off';
+            if (this.setting('byMode') === true && (!this.driveMode || this.driveRaw)) return 'off';
+        }
+        return name;
     }
+
+    _parkedTestReason() {
+        const data = this.car.data();
+        return this.parkedTest.reason(Date.now(), this.setting('parkedTest') === true, data.demo || data.demoShow);
+    }
+
     /** The layout the driver picked for now, before anything that makes us step aside. */
     _chosenName() {
         if (this.setting('byMode') === true && this.drivePhev) {
@@ -1337,6 +1358,10 @@ class HudApp {
         if (this.activeName === 'off' && this.vehHeld) return this.label + ' paused: the car is off or switching on / off (vehicle state ' + this.vstate.text() + '); it comes back when the car is on';
         if (this.activeName === 'off' && this.claimBy) return this.label + ' off: ' + this.claimBy.charAt(0).toUpperCase() + this.claimBy.slice(1) + ' has the HUD; it comes back when that app lets go';
         if (this.activeName === 'off' && this.screen.yielded) return this.label + ' off: ' + this.screen.otherName + ' has the screen, pick one here to take it back';
+        if (this.activeName === 'off' && this.parkedTest) {
+            const reason = this._parkedTestReason();
+            if (reason) return reason;
+        }
         if (this.activeName === 'off') return this.label + ' off' + mode + ": BMW's own " + what + ' shows';
         const name = this._layoutLabel(this.activeName);
         const d = this.car.data();
@@ -1801,6 +1826,7 @@ class HudApp {
             case 'speed': { const v = this._raw('speed'); return fix(isNum(v) ? (us ? v * 0.621371 : v) : v, 0); }
             case 'u:speed': return us ? 'MPH' : 'KM/H';
             case 'mediaTitle': return this._mediaOn() ? this.media.title : '';
+            case 'twinTrack': return this._mediaOn() ? this.media.title : 'No track playing';
             case 'mediaArtist': return this._mediaOn() ? this.media.artist : '';
             case 'mediaElapsed': { const e = this._mediaElapsed(); return e === null ? '' : clockOf(e); }
             case 'mediaLeft': { const e = this._mediaElapsed(); return e === null ? '' : '-' + clockOf(this.media.total - e); }
@@ -1960,7 +1986,7 @@ class HudApp {
 
     _rebuildInner() {
         if (!this.client.ready) return; // the 'ready' handler calls us again
-        if (this._vehKeep()) return;
+        if (!this.parkedTest && this._vehKeep()) return;
         this._layerRefs().forEach((r) => r.c.drop(r.ref));
         this.placed = [];
         this.widgets.clear();
@@ -2013,7 +2039,7 @@ class HudApp {
         // strip widgets out, so the theme ends with its backdrop at y 660 and BMW's own strip shows under it, nothing
         // squeezed (the 0.17.x switch scaled the theme and uncovered BMW's dials; its key stripClear is not reused).
         // Copies, since the strip row's connection is set below.
-        const keepStrip = this.setting('keepStrip') === true;
+        const keepStrip = this.parkedTest || this.setting('keepStrip') === true;
         const shown = layout.widgets.filter((w) => !(w.toggle && !this._toggleOn(w.toggle)) && !(w.themes && w.themes.indexOf(this.themeName) < 0)
             && !(keepStrip && w.stripRow))
             .map((w) => (w.stripRow ? Object.assign({}, w) : w));
@@ -2228,6 +2254,7 @@ class HudApp {
         else if (w.type === 'nav') this._navCreate(x);
         else if (w.type === 'garland') { x.tw = new Garland.Twinkle(w); this._blit(x, null, Garland.paint(w, x.tw.lvl, null)); }
         else if (w.type === 'twinTach') x.tachPixels = twinTach.geometry(w);
+        else if (w.type === 'twinPanel') x.panelPixels = twinPanel.art(w);
         else if (w.type === 'icon') this._blit(x, null, paintIcon(w.icon, w.w, w.h, color(t, w.color || 'fg')));
         else if (w.type === 'sdash') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
@@ -2648,6 +2675,10 @@ class HudApp {
         const b = this._boost();
         if (isNum(b) && (!isNum(this.boostPeak) || b > this.boostPeak)) this.boostPeak = b;
         if (!this.client.ready) return;
+        if (this.parkedTest) {
+            if (this.activeName !== this._layoutName()) { this._rebuild(); return; }
+            if (this.activeName === 'off') this._status();
+        }
         // shift light: blink the whole bar at 8 Hz once the rpm reaches the redline
         const rpm = this._raw('rpm');
         const flashing = isNum(rpm) && rpm >= this.setting('redline') - 150;
@@ -2699,6 +2730,24 @@ class HudApp {
             if (!force && value === x.last) return;
             x.last = value;
             this._blitDiff(x, twinTach.paint(w, x.tachPixels, this.theme, value, this.setting('redline')));
+        } else if (w.type === 'twinPanel') {
+            if (!force && (!w.dial || now - x.lastPaint < 250)) return;
+            const raw = w.dial ? this._raw(w.dial.signal) : null;
+            let level = -1;
+            if (isNum(raw)) {
+                const range = w.dial.range;
+                level = Math.round(Math.max(0, Math.min(1, (raw - range[0]) / (range[1] - range[0]))) * 120) / 120;
+            }
+            const gx = w.gmeter ? this._raw('gLat') : null;
+            const gy = w.gmeter ? this._raw('gLong') : null;
+            const sign = w.gmeter ? this._gSigns(null) : null;
+            const accel = isNum(gx) && isNum(gy)
+                ? [Math.round(gx * sign[0] * 100) / 100, Math.round(gy * sign[1] * 100) / 100] : null;
+            const key = level + '|' + (accel || '');
+            if (!force && key === x.last) return;
+            x.last = key;
+            x.lastPaint = now;
+            this._blitDiff(x, w.dial ? twinPanel.paint(w, x.panelPixels, level, accel) : x.panelPixels);
         } else if (w.type === 'text') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             let s = (w.navHide && this.navShown) || smartTemps.hidden(this, w) || !this._shownNow(w) ? '' : this._resolve(w.text);   // nav turn showing / "showWhen"

@@ -113,7 +113,7 @@ PAD = 2
 ATLAS_W = 1024
 
 
-def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''):
+def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck='', width_scale=1.0):
     """stroke: px of extra weight round every glyph (Michroma has one weight). weight: a named instance of a
     variable font (Orbitron: Regular .. Black), for the M theme's squared BMW-style gear, speed and numbers.
     subs: {char: glyph drawn for it} (Orbitron's zero is slashed; the M8's is plain, so its O stands in).
@@ -135,14 +135,17 @@ def bake(out, name, file, size, chars, stroke=0, weight=None, subs=None, tuck=''
     for c in chars:
         adv = font.getlength(glyph(c)) + (2 * stroke if c != ' ' else 0)
         if c == ' ':
-            cells.append((c, None, 0, round(adv if adv else size * 0.25)))
+            cells.append((c, None, 0, round((adv if adv else size * 0.25) * width_scale)))
             continue
         l, _, r, _ = boxes[c]
         w = r - l + 2 * PAD
         img = Image.new('L', (w, height), 0)
         ImageDraw.Draw(img).text((PAD - l, PAD - top + drop.get(c, 0)), glyph(c), font=font, fill=255, anchor='ls', stroke_width=stroke, stroke_fill=255)
         shift = (tab - adv) / 2 if c in DIGITS else 0
-        cells.append((c, img, round(l - PAD + shift), round(tab if c in DIGITS else adv)))
+        if width_scale != 1:
+            img = img.resize((round(img.width * width_scale), height), Image.Resampling.LANCZOS)
+        cells.append((c, img, round((l - PAD + shift) * width_scale),
+                      round((tab if c in DIGITS else adv) * width_scale)))
 
     # simple row packing
     x = y = 0

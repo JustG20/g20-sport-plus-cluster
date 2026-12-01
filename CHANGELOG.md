@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.0
+
+- Added opt-in parked testing with Check Control, gear and speed gates.
+- Added an M340i label and distinct accents for the four Twin layouts.
+- Kept the factory bottom strip clear and removed Waze hosting from the test build.
+
 Newest first. Dates are when the build was pushed.
 
 ## Nov 28 2026

@@ -1,38 +1,34 @@
 # G20 Sport Plus Cluster
 
-An MGU Store app for the BMW G20 with iDrive 7 and a compatible digital instrument cluster. The Twin layouts follow the supplied reference: silver-edged mirrored RPM blades, a red RPM marker, gear above the center line and speed below it, inset side panels, and outer fuel and oil-temperature dials.
+Version 1.6.0 is an ID7 **parked test build** for the BMW G20. It uses an original M340i-inspired twin-tach layout. Eco Pro, Comfort, Sport, and Sport Plus each have an on-screen label and accent. You can set the left and right panels independently to G-meter, tires, engine temperatures, or music. Values depend on the iDrive signals available on your head unit.
 
-| Driving mode | Right panel |
-| --- | --- |
-| Eco Pro | Remaining range and fuel |
-| Comfort | Coolant temperature and remaining range |
-| Sport / Sport Individual | Torque and power |
-| Sport Plus | Power and coolant temperature |
-| Mode unavailable or unrecognised | Factory cluster |
-
-The left panel shows oil temperature and boost across all four Twin layouts. Version 1.3.1 darkens and textures the inset panels, tones down the corner dials, and uses continuous telemetry bars. The factory bottom strip remains visible. The overlay does not generate a speed-limit sign.
-
-The default units are mph and °F. The app leaves room for the factory bottom strip. The G20 mode switch uses the existing iDrive FES signal and treats Sport Expert (value 2) as Sport Plus.
-
-## Add to MGU Store
-
-1. Publish the repository to a GitHub account or organisation. Use a fresh repository that MGU Store can read. Place the contents of this archive at the root, with `mgu-repo.json` and `apps/` next to each other.
-2. In MGU Store, install **cluster-render** from the source `robertnisipeanu/idrive-apps` if it is missing.
-3. In MGU Store, open **Settings → Add source**, enter the GitHub owner and repository in the form `owner/repository`, then install **G20 Sport Plus Cluster**.
-4. Turn off any other full-cluster overlay before testing. In the app, confirm **Follow driving mode** is enabled. Version 1.2.0 sets these four mode assignments on first launch after updating. You can change them from the Themes tab afterward.
+The build starts with its parked overlay off. It needs fresh Park, zero-speed, and clear Check Control signals before it draws. Leaving Park, moving, receiving a BMW warning, or losing a required signal releases its layers. Missing or unrecognized warning status keeps the overlay off. The BMW bottom strip is kept clear, and active diagnostics and Waze hosting are disabled in this build.
 
 ## Update an existing GitHub source
 
-Copy this archive's extracted contents into your existing local GitHub repository, replacing the matching source files. Commit and push the changes to the branch MGU Store follows. In MGU Store, check for updates and update **G20 Sport Plus Cluster** to **1.3.1**.
+1. Unzip the source archive and open your existing repository in Finder from GitHub Desktop.
+2. Copy the contents of the extracted `g20-sport-plus-cluster` folder into your repository root. Replace the matching files so `mgu-repo.json` and `apps/` sit at the root.
+3. Commit and push through GitHub Desktop. GitHub's desktop-only preview folder can remain in the repository.
+4. With the car stationary, check the existing source in MGU Store for version 1.6.0. This app requires the separate **cluster-render** service. The Store builds the source with the head unit SDK.
 
-## Parked check and rollback
+## Parked validation
 
-Test while parked. Cycle through Eco Pro, Comfort, Sport and Sport Plus, then press Comfort again. Confirm each layout appears as listed above. Check the stock warnings and other essential information before relying on the display. On the app's settings page, the drive mode check shows the value reported by the head unit. Firmware and cluster compatibility still need verification on the car.
+Compatibility with a 2021 G20 and visibility of its factory warning indicators have yet to be verified. Keep the vehicle in Park with the parking brake set throughout this check. Avoid running other instrument cluster overlays during the test.
 
-If the overlay behaves unexpectedly, turn off **Follow driving mode** and set the manual **Theme** to **Off** while parked or uninstall **G20 Sport Plus Cluster** from MGU Store.
+1. Before enabling the overlay, record any messages already present under **CAR → Vehicle status → Check Control messages**.
+2. Open **G20 Sport Plus Cluster → Settings**. Verify **Follow driving mode** is on and enable **Parked cluster test**. The app status explains a missing required signal. Leave the factory display active if the check can't pass.
+3. While remaining parked, select Eco Pro, Comfort, Sport, Sport Plus, and then Comfort. Confirm the mode label follows any mode reported by your car. Change each side panel in Settings. Tire data and music depend on the car and media source publishing those values.
+4. Turn off **Parked cluster test** and verify BMW's cluster returns. If any new warning appears or the display behaves unexpectedly, turn off the test and uninstall the app. Save the exact message from iDrive if it is available.
 
 ## Development
 
-Run `node bench/server.js` in a local environment that permits Unix sockets and open `http://localhost:8078`. The simulator uses the same app build with a stub SDK. Use its mode buttons to test Comfort, Sport, Sport Plus and Eco Pro. MGU Store builds the installable app using the head unit's SDK.
+Use the repository's bench SDK stub for local verification. From the repository root, run:
 
-Based on [bimmer-lab/apps](https://github.com/bimmer-lab/apps) at commit `bfecc14c23053159a461fe39f8977fa9686d66bf`. See [LICENSE](LICENSE) and the app's [NOTICE](apps/g20_sport_plus/NOTICE) for attribution.
+```sh
+python3 kit/tools/build.py g20_sport_plus
+node bench/test-parked-cluster.js
+```
+
+The bench checks drive-mode transitions, both side-panel selectors, and fallback on movement, stale readings, and warning messages. It does not verify the actual cluster compositor, sensors, or warning visibility. The source archive excludes bench-built packages and the SDK stub.
+
+Based on [bimmer-lab/apps](https://github.com/bimmer-lab/apps) at commit `bfecc14c23053159a461fe39f8977fa9686d66bf`. See [LICENSE](LICENSE) and [NOTICE](apps/g20_sport_plus/NOTICE).

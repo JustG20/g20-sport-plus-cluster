@@ -1,16 +1,18 @@
 {
   "id": "g20_sport_plus",
   "title": "G20 Sport Plus Cluster",
-  "description": "An original dual-tach instrument cluster that changes with Eco Pro, Comfort, Sport and Sport Plus.",
-  "version": "1.3.1",
+  "description": "An original dual-tach cluster for parked testing with Eco Pro, Comfort, Sport and Sport Plus.",
+  "version": "1.6.0",
   "vendor": "custom",
   "loggingId": "OG20",
-  "autostart": true,
+  "autostart": false,
   "iconGlyph": "CLU",
   "shared": [
     "hud.js",
+    "parked_test.js",
     "hud_text.js",
     "twin_tach.js",
+    "twin_panel.js",
     "hud_data.js",
     "hud_themes.js",
     "layouts.js",
@@ -56,17 +58,8 @@
       "statusVehicleDynamicEngine": "rs"
     },
     "de.bmw.infrastructure.VehicleInformation": {
-      "statusGearboxDrive": "s",
+      "statusGearboxDrive": "rs",
       "DataPowerTrain2": "s"
-    },
-    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
-      "_instances": "SystemFunctionsInternalTasuInst1",
-      "_methods": [
-        "sendTasuRequest"
-      ],
-      "_broadcasts": [
-        "sendTasuResponse"
-      ]
     },
     "de.bmw.infotainment.KombiIF": {
       "statusRangeTankStatus": "rs"
@@ -97,6 +90,14 @@
     "de.bmw.infrastructure.VehicleCondition": {
       "VehicleCondition": "s",
       "_optional": "the car switching off: no new layer while it does (cluster-render's switch-off guard)"
+    },
+    "de.bmw.infotainment.checkcontrol.CheckControlMaster": {
+      "basicList": "rs",
+      "_optional": "The parked overlay requires a fresh clear warning status"
+    },
+    "de.bmw.infotainment.KombiInterface_2": {
+      "newCCMessage": "s",
+      "_optional": "Release the parked overlay when BMW reports a new warning"
     }
   },
   "screens": [
@@ -113,6 +114,12 @@
     }
   ],
   "settings": [
+    {
+      "key": "parkedTest",
+      "label": "Parked cluster test",
+      "type": "bool",
+      "default": false
+    },
     {
       "key": "hudLayout",
       "label": "Theme (when not by drive mode)",
@@ -190,6 +197,54 @@
         [
           "mapcal",
           "Map calibration"
+        ]
+      ]
+    },
+    {
+      "key": "twinLeft",
+      "label": "Twin left panel",
+      "type": "choice",
+      "default": "gmeter",
+      "options": [
+        [
+          "gmeter",
+          "G-meter"
+        ],
+        [
+          "tyres",
+          "Tires"
+        ],
+        [
+          "engine",
+          "Engine temperatures"
+        ],
+        [
+          "music",
+          "Music"
+        ]
+      ]
+    },
+    {
+      "key": "twinRight",
+      "label": "Twin right panel",
+      "type": "choice",
+      "default": "tyres",
+      "options": [
+        [
+          "gmeter",
+          "G-meter"
+        ],
+        [
+          "tyres",
+          "Tires"
+        ],
+        [
+          "engine",
+          "Engine temperatures"
+        ],
+        [
+          "music",
+          "Music"
         ]
       ]
     },
@@ -653,7 +708,8 @@
       "key": "autoStart",
       "label": "Start with the car",
       "type": "bool",
-      "default": true
+      "default": false,
+      "reset": 1
     },
     {
       "key": "mapInTheme",
@@ -669,11 +725,11 @@
       "options": [
         [
           "us",
-          "mph, °F, psi"
+          "mph, \u00b0F, psi"
         ],
         [
           "metric",
-          "km/h, °C, bar"
+          "km/h, \u00b0C, bar"
         ]
       ]
     },
@@ -689,11 +745,11 @@
         ],
         [
           "c",
-          "°C"
+          "\u00b0C"
         ],
         [
           "f",
-          "°F"
+          "\u00b0F"
         ]
       ]
     },
@@ -1091,7 +1147,7 @@
       "key": "warnOil",
       "label": "Oil temperature warning",
       "type": "number",
-      "unit": "°C",
+      "unit": "\u00b0C",
       "default": 130,
       "steps": [
         0,
@@ -1110,7 +1166,7 @@
       "key": "warnCoolant",
       "label": "Coolant temperature warning",
       "type": "number",
-      "unit": "°C",
+      "unit": "\u00b0C",
       "default": 115,
       "steps": [
         0,
@@ -1495,116 +1551,13 @@
     "statusName": "Cluster",
     "socketPath": "/dev/shm/cluster-render/render.sock",
     "utcOffsetMinutes": null,
-    "waze": {
-      "comment": "Show Waze map inside the theme (shared/waze.js): waze-on-cluster's status file (read every second) and its control socket (one short 'start' command, then closed). Paths from waze-on-cluster 0.9.3.",
-      "status": "/run/waze-on-cluster/status.json",
-      "control": "/dev/shm/waze-on-cluster/ctl.sock"
-    },
     "_comment": "1920x720 instrument cluster overlay. Engine figures and fuel tank capacity are defaults for the 330i.",
-    "dme": {
-      "comment": "Boost from the engine unit (DME, ecu 18) over read-only UDS 0x22, only while the sport display sends no boost and a boost readout is shown. Absolute kPa, the outside air pressure (baro) is subtracted. Candidates tried in order, the first plausible one wins. From cauliflowermossgrape's car_vitals (MIT). Intake air temperature the same way (config.dme.intake, every 2 s, only while an intake readout shows); candidates from cruzen991/Cluster's signal table (MIT), unverified on this car.",
-      "ecu": 18,
-      "boost": [
-        {
-          "did": "F470",
-          "bytes": 2,
-          "at": 3,
-          "factor": 0.03125,
-          "offset": 0,
-          "min": 20,
-          "max": 600,
-          "note": "OBD PID 0x70 boost pressure control: actual boost pressure sensor A (absolute), 1/32 kPa"
-        },
-        {
-          "did": "F487",
-          "bytes": 2,
-          "at": 1,
-          "factor": 0.03125,
-          "offset": 0,
-          "min": 20,
-          "max": 600,
-          "note": "OBD PID 0x87 intake manifold absolute pressure sensor A, 1/32 kPa"
-        },
-        {
-          "did": "F40B",
-          "bytes": 1,
-          "at": 0,
-          "factor": 1,
-          "offset": 0,
-          "min": 20,
-          "max": 255,
-          "note": "OBD PID 0x0B intake manifold absolute pressure, kPa (max 255 = 1.5 bar boost)"
-        },
-        {
-          "obd": "0B",
-          "bytes": 1,
-          "at": 0,
-          "factor": 1,
-          "offset": 0,
-          "min": 20,
-          "max": 255,
-          "note": "OBD service 01 PID 0x0B (same as F40B)"
-        }
-      ],
-      "baro": [
-        {
-          "did": "F433",
-          "bytes": 1,
-          "at": 0,
-          "factor": 1,
-          "offset": 0,
-          "min": 50,
-          "max": 115,
-          "note": "OBD PID 0x33 barometric pressure, kPa (101.3 when not available)"
-        },
-        {
-          "obd": "33",
-          "bytes": 1,
-          "at": 0,
-          "factor": 1,
-          "offset": 0,
-          "min": 50,
-          "max": 115,
-          "note": "OBD service 01 PID 0x33 (same as F433)"
-        }
-      ],
-      "intake": [
-        {
-          "did": "F40F",
-          "bytes": 1,
-          "at": 0,
-          "factor": 1,
-          "offset": -40,
-          "min": -35,
-          "max": 150,
-          "note": "OBD PID 0x0F intake air temperature, C + 40"
-        },
-        {
-          "did": "F477",
-          "bytes": 1,
-          "at": 1,
-          "factor": 1,
-          "offset": -40,
-          "min": -35,
-          "max": 150,
-          "note": "OBD PID 0x77 charge air cooler temperature, bank 1 sensor 1 (byte after the support byte), C + 40"
-        },
-        {
-          "obd": "0F",
-          "bytes": 1,
-          "at": 0,
-          "factor": 1,
-          "offset": -40,
-          "min": -35,
-          "max": 150,
-          "note": "OBD service 01 PID 0x0F (same as F40F)"
-        }
-      ]
-    },
     "tankLitres": 59,
     "engine": {
       "torqueNm": 400,
       "powerKw": 190
-    }
+    },
+    "diagnosticPolling": false,
+    "parkedTest": true
   }
 }

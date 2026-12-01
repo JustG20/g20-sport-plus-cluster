@@ -243,18 +243,19 @@ const THEMES = {
 };
 // every theme: the shift-point red, used by "hot" (the gear and SHIFT at the shift point, the rev bar past it)
 // Each drive mode shares the silver gauge rails and red RPM marker.
-function twinTheme(name) {
+function twinTheme(name, accent) {
     return Object.assign({}, THEMES.mdash, {
         name,
         garland: false,
+        accent,
         bar: { low: [224, 37, 47], high: [222, 35, 45] },
     });
 }
 
-THEMES.twin_eco = twinTheme('Twin Eco Pro');
-THEMES.twin_comfort = twinTheme('Twin Comfort');
-THEMES.twin_sport = twinTheme('Twin Sport');
-THEMES.twin_sport_plus = twinTheme('Twin Sport Plus');
+THEMES.twin_eco = twinTheme('Twin Eco Pro', [97, 187, 224, 255]);
+THEMES.twin_comfort = twinTheme('Twin Comfort', [202, 209, 220, 255]);
+THEMES.twin_sport = twinTheme('Twin Sport', [233, 147, 93, 255]);
+THEMES.twin_sport_plus = twinTheme('Twin Sport Plus', [239, 85, 96, 255]);
 
 Object.keys(THEMES).forEach((k) => { THEMES[k].hot = [255, 42, 42, 255]; });
 
