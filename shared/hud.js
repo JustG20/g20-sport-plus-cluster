@@ -268,8 +268,6 @@ const ShiftScore = require('./shift_score');
 const visible = require('./visible');
 const sun = require('./sun');
 const textRaster = require('./hud_text');
-const twinTach = require('./twin_tach');
-const twinPanel = require('./twin_panel');
 const { paintIcon } = require('./icons');
 const shaders = require('./shaders');
 const calibration = require('./calibration');
@@ -297,7 +295,7 @@ const CLAIM_MS = 1000;
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
 // the widget types drawn as pixels (image layers, packed into sheets unless "own": true); the rest are shaders
-const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, twinTach: true, twinPanel: true, nav: true, garland: true };
+const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nav: true, garland: true };
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
 // an image layer is "stalled" until its first pixels reach cluster-render, which after a rebuild takes a second or two
 // through the upload budget: normal. Only one still stalled this long is logged as a problem (and its recovery)
@@ -605,7 +603,7 @@ class HudApp {
         this.layouts.onChange(() => this._rebuild());
         ctx.settings.onChange((key) => {
             // a theme or layout picked anywhere (the page asks first, the kit's All settings list doesn't): no longer stepping aside
-            if (['hudLayout', 'inComfort', 'inSport', 'inSportPlus', 'inEco', 'inHybrid', 'inElectric', 'byMode'].indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
+            if (['hudLayout', 'inComfort', 'inSport', 'inEco', 'inHybrid', 'inElectric', 'byMode'].indexOf(key) >= 0 && this.screen.yielded) this.screen.release();
             if (PLACE_KEYS.indexOf(key) >= 0) this._guard('place', () => this._place());
             else if (LIVE_KEYS.indexOf(key) >= 0) this.widgets.forEach((x) => { x.last = null; });
             else if (key === 'autoStart') { /* read by main.js at the next start only */ }
@@ -821,12 +819,7 @@ class HudApp {
                         // a value we don't know (M cars: Efficient / Sport / Sport+, issue #8): logged and shown on the
                         // Settings tab's status line, so a driver can tell us what the car sends
                         const t = String(JSON.stringify(raw)).slice(0, 60);
-                        if (t !== this.driveRaw) {
-                            this.driveRaw = t;
-                            this.log.info('drive mode not recognised: ' + t);
-                            if (this.ctx.settings.item('inSportPlus')) this._driveMode(null, null, raw);
-                            this._status();
-                        }
+                        if (t !== this.driveRaw) { this.driveRaw = t; this.log.info('drive mode not recognised: ' + t); this._status(); }
                         return;
                     }
                     this.driveRaw = null;
@@ -845,14 +838,6 @@ class HudApp {
             playerMetadata: (v) => this._mediaFeed('meta', v),
             trackProgress: (v) => this._mediaFeed('progress', v),
         };
-        if (this.config.parkedTest) {
-            const ParkedTest = require('./parked_test');
-            this.parkedTest = new ParkedTest();
-            const watches = this.parkedTest.watches();
-            Object.keys(watches).forEach((iface) => {
-                extra[iface] = Object.assign({}, extra[iface], watches[iface]);
-            });
-        }
         this.car = new Car(this.ctx, ['rpm', 'speed', 'temps', 'accel', 'gear', 'torque'], extra);
         // "Play demo": this.car becomes the show's stand-in (the car's own data unless the show plays)
         this.demo = new DemoShow(this.car, this._demoHooks(), this.log);
@@ -893,7 +878,6 @@ class HudApp {
         });
         c.on('disconnected', () => {
             this.log.warn('cluster-render disconnected' + tag + ', client will retry');
-            if (this.parkedTest) this._layerRefs().forEach((r) => r.c.drop(r.ref));
             if (ci === this.hostCi && this.waze) this.waze.hostState(null);
             this._status();
         });
@@ -993,7 +977,7 @@ class HudApp {
         this.statusTimer = setInterval(() => this._guard('status', () => this._status()), 5000);
         if (this.target === 'hud') this.claimTimer = setInterval(() => this._guard('hud claim', () => this._hudClaim()), CLAIM_MS);
         this._status();
-        if (this.config.diagnosticPolling !== false) this._startDme();
+        this._startDme();
         if (this.waze) { this.waze.start(); this._wazeWant(); }
         this.screen.start();
     }
@@ -1207,19 +1191,8 @@ class HudApp {
         if (this.screen && this.screen.yielded) return 'off';
         if (this.claimBy) return 'off';
         if (this.vstate.hold()) return 'off';           // the switch-off guard (_vehKeep keeps what is up at 8)
-        const name = this._chosenName();
-        if (this.parkedTest) {
-            if (this._parkedTestReason() || !/^twin_(eco|comfort|sport|sport_plus)$/.test(name)) return 'off';
-            if (this.setting('byMode') === true && (!this.driveMode || this.driveRaw)) return 'off';
-        }
-        return name;
+        return this._chosenName();
     }
-
-    _parkedTestReason() {
-        const data = this.car.data();
-        return this.parkedTest.reason(Date.now(), this.setting('parkedTest') === true, data.demo || data.demoShow);
-    }
-
     /** The layout the driver picked for now, before anything that makes us step aside. */
     _chosenName() {
         if (this.setting('byMode') === true && this.drivePhev) {
@@ -1227,9 +1200,7 @@ class HudApp {
             if (v && v !== 'same') return v;
         }
         if (this.setting('byMode') === true && this.driveMode && MODE_KEY[this.driveMode]) {
-            const key = this.driveMode === 'sport' && this.driveVariant === 'plus' && this.ctx.settings.item('inSportPlus')
-                ? 'inSportPlus' : MODE_KEY[this.driveMode];
-            const v = this.setting(key);
+            const v = this.setting(MODE_KEY[this.driveMode]);
             if (v) return v;
         }
         return this.setting('hudLayout');
@@ -1351,17 +1322,12 @@ class HudApp {
         }
         if (this.problem) return this.label + ': ' + this.problem;
         const byMode = this.setting('byMode') === true;
-        const modeLabel = this.driveMode === 'sport' && this.driveVariant === 'plus' ? 'Sport Plus' : MODE_NAME[this.driveMode];
         const mode = byMode ? (this.driveRaw ? ' (drive mode not recognised: the car sends ' + this.driveRaw + ')'
-            : this.driveMode ? ' (' + modeLabel + ')' : ' (drive mode not seen yet)') : '';
+            : this.driveMode ? ' (' + MODE_NAME[this.driveMode] + ')' : ' (drive mode not seen yet)') : '';
         const what = this.target === 'panel' ? 'cluster' : 'HUD';
         if (this.activeName === 'off' && this.vehHeld) return this.label + ' paused: the car is off or switching on / off (vehicle state ' + this.vstate.text() + '); it comes back when the car is on';
         if (this.activeName === 'off' && this.claimBy) return this.label + ' off: ' + this.claimBy.charAt(0).toUpperCase() + this.claimBy.slice(1) + ' has the HUD; it comes back when that app lets go';
         if (this.activeName === 'off' && this.screen.yielded) return this.label + ' off: ' + this.screen.otherName + ' has the screen, pick one here to take it back';
-        if (this.activeName === 'off' && this.parkedTest) {
-            const reason = this._parkedTestReason();
-            if (reason) return reason;
-        }
         if (this.activeName === 'off') return this.label + ' off' + mode + ": BMW's own " + what + ' shows';
         const name = this._layoutLabel(this.activeName);
         const d = this.car.data();
@@ -1396,7 +1362,7 @@ class HudApp {
         phev = phev || null;
         if (this.demoKeep) { this.demoKeep.mode = m; this.demoKeep.variant = variant; this.demoKeep.phev = phev; return; }   // the demo show has the mode; kept for after
         if (m === this.driveMode && variant === this.driveVariant && phev === this.drivePhev) return;
-        this.log.info('drive mode ' + (MODE_NAME[m] || 'Unknown') + (variant ? ' ' + variant : '') + (phev ? ' (' + phev + ')' : '') + ' (' + raw + ')');
+        this.log.info('drive mode ' + MODE_NAME[m] + (variant ? ' ' + variant : '') + (phev ? ' (' + phev + ')' : '') + ' (' + raw + ')');
         this.driveMode = m; this.driveVariant = variant; this.drivePhev = phev;
         if (this._layoutName() !== this.activeName) this._rebuild(); else this._status();
     }
@@ -1465,7 +1431,7 @@ class HudApp {
     _garlandHoliday(name, shown) {
         if (['grid', 'wincal', 'mapcal'].indexOf(name) >= 0 || shown.some((w) => ['grid', 'gridlabels', 'swatch', 'swatchimg'].indexOf(w.type) >= 0)) return null;
         const base = this.layoutTheme && THEMES[this.layoutTheme];
-        if (base && (base.holidays || base.garland === false)) return null;
+        if (base && base.holidays) return null;
         return this.holidayAt || null;
     }
 
@@ -1826,7 +1792,6 @@ class HudApp {
             case 'speed': { const v = this._raw('speed'); return fix(isNum(v) ? (us ? v * 0.621371 : v) : v, 0); }
             case 'u:speed': return us ? 'MPH' : 'KM/H';
             case 'mediaTitle': return this._mediaOn() ? this.media.title : '';
-            case 'twinTrack': return this._mediaOn() ? this.media.title : 'No track playing';
             case 'mediaArtist': return this._mediaOn() ? this.media.artist : '';
             case 'mediaElapsed': { const e = this._mediaElapsed(); return e === null ? '' : clockOf(e); }
             case 'mediaLeft': { const e = this._mediaElapsed(); return e === null ? '' : '-' + clockOf(this.media.total - e); }
@@ -1986,7 +1951,7 @@ class HudApp {
 
     _rebuildInner() {
         if (!this.client.ready) return; // the 'ready' handler calls us again
-        if (!this.parkedTest && this._vehKeep()) return;
+        if (this._vehKeep()) return;
         this._layerRefs().forEach((r) => r.c.drop(r.ref));
         this.placed = [];
         this.widgets.clear();
@@ -2039,7 +2004,7 @@ class HudApp {
         // strip widgets out, so the theme ends with its backdrop at y 660 and BMW's own strip shows under it, nothing
         // squeezed (the 0.17.x switch scaled the theme and uncovered BMW's dials; its key stripClear is not reused).
         // Copies, since the strip row's connection is set below.
-        const keepStrip = this.parkedTest || this.setting('keepStrip') === true;
+        const keepStrip = this.setting('keepStrip') === true;
         const shown = layout.widgets.filter((w) => !(w.toggle && !this._toggleOn(w.toggle)) && !(w.themes && w.themes.indexOf(this.themeName) < 0)
             && !(keepStrip && w.stripRow))
             .map((w) => (w.stripRow ? Object.assign({}, w) : w));
@@ -2253,8 +2218,6 @@ class HudApp {
         } else if (w.type === 'gridlabels') this._paintGridLabels(x);
         else if (w.type === 'nav') this._navCreate(x);
         else if (w.type === 'garland') { x.tw = new Garland.Twinkle(w); this._blit(x, null, Garland.paint(w, x.tw.lvl, null)); }
-        else if (w.type === 'twinTach') x.tachPixels = twinTach.geometry(w);
-        else if (w.type === 'twinPanel') x.panelPixels = twinPanel.art(w);
         else if (w.type === 'icon') this._blit(x, null, paintIcon(w.icon, w.w, w.h, color(t, w.color || 'fg')));
         else if (w.type === 'sdash') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
@@ -2346,8 +2309,6 @@ class HudApp {
             c.uniform(ref, 'u_cardTop', w.cardTop || [0, 0, -99999]);
             c.uniform(ref, 'u_cardCutR', w.cardCutR || [0, 0, 0]);
             c.uniform(ref, 'u_cardFill', [isNum(w.cardFill) ? w.cardFill : 0]);
-            c.uniform(ref, 'u_referenceTrim', [w.referenceTrim ? 1 : 0]);
-            c.uniform(ref, 'u_continuous', [0, 1, 2, 3].map((i) => bars[i] && bars[i].continuous ? 1 : 0));
             c.uniform(ref, 'u_blade', [isNum(b.xm) ? b.xm - w.x : 99999, (b.ym || 0) - w.y, b.kTop || 0, b.kBot || 0]);
             c.uniform(ref, 'u_bladeB', [b.round || 40, isNum(w.bladeGap) ? w.bladeGap : 14]);
             c.uniform(ref, 'u_line', w.line || [0, -99, 0, 1]);
@@ -2675,10 +2636,6 @@ class HudApp {
         const b = this._boost();
         if (isNum(b) && (!isNum(this.boostPeak) || b > this.boostPeak)) this.boostPeak = b;
         if (!this.client.ready) return;
-        if (this.parkedTest) {
-            if (this.activeName !== this._layoutName()) { this._rebuild(); return; }
-            if (this.activeName === 'off') this._status();
-        }
         // shift light: blink the whole bar at 8 Hz once the rpm reaches the redline
         const rpm = this._raw('rpm');
         const flashing = isNum(rpm) && rpm >= this.setting('redline') - 150;
@@ -2724,31 +2681,7 @@ class HudApp {
             x.c.uniform(x.ref, 'u_text', this._atlasCodes(x, s), { type: 'vec4' });
         } else if (w.type === 'nav') this._navUpdate(x, now, force);
         else if (w.type === 'garland') this._garlandTick(x, now);
-        else if (w.type === 'twinTach') {
-            const rpm = this._raw('rpm');
-            const value = isNum(rpm) ? Math.round(Math.min(w.max, Math.max(0, rpm)) / 50) * 50 : 0;
-            if (!force && value === x.last) return;
-            x.last = value;
-            this._blitDiff(x, twinTach.paint(w, x.tachPixels, this.theme, value, this.setting('redline')));
-        } else if (w.type === 'twinPanel') {
-            if (!force && (!w.dial || now - x.lastPaint < 250)) return;
-            const raw = w.dial ? this._raw(w.dial.signal) : null;
-            let level = -1;
-            if (isNum(raw)) {
-                const range = w.dial.range;
-                level = Math.round(Math.max(0, Math.min(1, (raw - range[0]) / (range[1] - range[0]))) * 120) / 120;
-            }
-            const gx = w.gmeter ? this._raw('gLat') : null;
-            const gy = w.gmeter ? this._raw('gLong') : null;
-            const sign = w.gmeter ? this._gSigns(null) : null;
-            const accel = isNum(gx) && isNum(gy)
-                ? [Math.round(gx * sign[0] * 100) / 100, Math.round(gy * sign[1] * 100) / 100] : null;
-            const key = level + '|' + (accel || '');
-            if (!force && key === x.last) return;
-            x.last = key;
-            x.lastPaint = now;
-            this._blitDiff(x, w.dial ? twinPanel.paint(w, x.panelPixels, level, accel) : x.panelPixels);
-        } else if (w.type === 'text') {
+        else if (w.type === 'text') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             let s = (w.navHide && this.navShown) || smartTemps.hidden(this, w) || !this._shownNow(w) ? '' : this._resolve(w.text);   // nav turn showing / "showWhen"
             let role = w.color || 'fg';
@@ -2964,11 +2897,8 @@ class HudApp {
             });
             // the setup level bars: the segment at round(signal) is lit (1-based; 0 = none)
             const lit = [0, 1, 2, 3].map((i) => {
-                const s = x.bars[i], raw = s && s.signal ? this._raw(s.signal) : null;
-                if (!s || !isNum(raw)) return 0;
-                const total = s.max || 1;
-                const value = s.range ? total * (raw - s.range[0]) / (s.range[1] - s.range[0]) : raw;
-                return Math.max(0, Math.min(total, s.continuous ? Math.round(value * 20) / 20 : Math.round(value)));
+                const s = x.bars[i], v = s && s.signal ? this._raw(s.signal) : null;
+                return s && isNum(v) ? Math.max(0, Math.min(s.max || 1, Math.round(v))) : 0;
             });
             const key = vals.map((v) => v[2]).join('|') + '|' + lit.join('|');
             if (!force && key === x.last) return;

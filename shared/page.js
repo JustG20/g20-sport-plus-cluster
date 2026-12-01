@@ -37,7 +37,6 @@ const RAIL7 = { x: 16, y: 54, w: 252, h: 58, gap: 6 };     // seven tabs or more
 const CX = 300, CR = 1584, CW = CR - CX;
 const MODES = [['inComfort', 'Comfort'], ['inSport', 'Sport'], ['inEco', 'Eco Pro']];
 // a plug-in hybrid's own (Cluster Themes; shown once the car has sent a plug-in hybrid mode, or one is set)
-const SPORT_PLUS = ['inSportPlus', 'Sport Plus'];
 const PHEV_MODES = [['inHybrid', 'Hybrid'], ['inElectric', 'Electric']];
 const PHEV_KEY = { hybrid: 'inHybrid', electric: 'inElectric' };
 const MODE_KEY = { comfort: 'inComfort', sport: 'inSport', eco: 'inEco' };
@@ -92,15 +91,12 @@ class Page {
     /** The drive mode cells: Comfort, Sport, Eco Pro, and Hybrid / Electric on a plug-in hybrid (Cluster Themes). */
     modes() {
         const phev = this.item('inHybrid') && (this.hud.phevSeen || this.get('inHybrid') !== 'same' || this.get('inElectric') !== 'same');
-        const modes = this.item('inSportPlus') ? MODES.slice(0, 2).concat([SPORT_PLUS], MODES.slice(2)) : MODES;
-        return phev ? modes.concat(PHEV_MODES) : modes;
+        return phev ? MODES.concat(PHEV_MODES) : MODES;
     }
     /** The key of the cell the car is in now: Hybrid / Electric when that has its own theme, else the drive mode's. */
     nowKey() {
         const pk = PHEV_KEY[this.hud.drivePhev];
-        if (pk && this.item(pk) && this.get(pk) !== 'same') return pk;
-        if (this.hud.driveMode === 'sport' && this.hud.driveVariant === 'plus' && this.item('inSportPlus')) return 'inSportPlus';
-        return MODE_KEY[this.hud.driveMode];
+        return pk && this.item(pk) && this.get(pk) !== 'same' ? pk : MODE_KEY[this.hud.driveMode];
     }
     valueText(k) {
         const s = this.item(k), v = this.get(k);
@@ -748,7 +744,7 @@ class Page {
 }
 
 /* ---------- small pieces ---------- */
-const LOOK_KEYS = ['hudLayout', 'inComfort', 'inSport', 'inSportPlus', 'inEco', 'inHybrid', 'inElectric'];
+const LOOK_KEYS = ['hudLayout', 'inComfort', 'inSport', 'inEco', 'inHybrid', 'inElectric'];
 const WARN_KEYS = ['warnOil', 'warnCoolant', 'warnBoost'];
 /** A warning limit as the page shows it, in the display units: "266 °F", "1.2 bar", "Off". */
 function warnText(k, v, us) {

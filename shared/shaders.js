@@ -450,8 +450,6 @@ uniform vec4 u_card;      // left card: outer edge x, bottom y, bottom-outer cor
 uniform vec3 u_cardCutR;  // the right card's lower outer corner, cut back on a circle (mirrored frame: cx, cy, r; r 0 = none): the M8's
                           // right card is cut further than its left one, so the oil dial's numbers sit on black
 uniform vec3 u_cardTop;   // the left card's top edge, y = a x^2 + b x + c (traced off the M8 photo)
-uniform float u_referenceTrim; // 1 for the reference cluster trim
-uniform vec4 u_continuous;   // side readouts that use a continuous bar
 uniform float u_cardFill; // the card's grey level 0..1 (0 = black, outline only)
 uniform vec4 u_blade;     // the left rev blade's outer edge: x at the bend, y of the bend, x per y px above / below it
 uniform vec2 u_bladeB;    // the bend's roundness px, the card's gap from the blade px
@@ -519,11 +517,6 @@ vec4 card(vec2 p, vec2 dial, float right, vec4 c) {
     float top = u_cardTop.z - u_cardTop.y * u_cardTop.y / (4.0 * u_cardTop.x);   // the curve's lowest y (its vertex)
     float fy = clamp((p.y - top) / max(u_card.y - top, 1.0), 0.0, 1.0);
     float grey = u_cardFill * mix(1.3, 0.75, fy);
-    if (u_referenceTrim > 0.5) {
-        // A restrained diagonal pattern within the near-black inserts.
-        vec2 tile = fract(vec2(p.x + p.y, p.x - p.y) / 12.0);
-        grey += 0.006 * step(0.5, tile.x) * step(0.5, tile.y);
-    }
     c = over(vec4(vec3(grey, grey, grey * 1.18), cov(d)), c);
     // the rim stops inside the dial's area (as on the M8, where the dial covers the card's edge), so no label sits on it;
     // 118..130 px at the photo's dial size (r 120), scaled with the layout's
@@ -548,24 +541,7 @@ vec4 tyreBlock(vec2 p, vec4 c) {
     return c;
 }
 // a setup level bar: s.y segments slanted, number lit (1-based) red, the rest grey
-vec4 segbar(vec2 p, vec4 b, vec2 s, float continuous, vec4 c) {
-    if (continuous > 0.5) {
-        if (b.w <= 0.0 || p.x < b.x - 1.0 || p.x > b.x + b.z + 1.0 || p.y < b.y - 1.0 || p.y > b.y + b.w + 6.0) return c;
-        vec2 q = p - b.xy;
-        float span = max(b.z, 1.0);
-        float x = clamp(q.x / span, 0.0, 1.0);
-        float level = clamp(s.x / max(s.y, 1.0), 0.0, 1.0);
-        float ends = min(q.x, span - q.x);
-        float edge = min(ends, min(q.y, b.w - q.y));
-        vec3 track = vec3(0.18, 0.19, 0.22);
-        vec3 silver = mix(vec3(0.50, 0.53, 0.59), vec3(0.86, 0.88, 0.91), 1.0 - clamp(q.y / b.w, 0.0, 1.0));
-        vec3 tone = mix(track, silver, step(x, level) * step(0.001, level));
-        tone = mix(tone, u_red, step(0.98, x) * step(x, level));
-        c = over(vec4(tone, cov(-edge)), c);
-        float tick = min(abs(q.x - 1.0), min(abs(q.x - span * 0.5), abs(q.x - span + 1.0)));
-        float tickInk = cov(max(tick - 0.8, max(b.w - q.y, q.y - b.w - 5.0)));
-        return over(vec4(vec3(0.70, 0.72, 0.76), tickInk), c);
-    }
+vec4 segbar(vec2 p, vec4 b, vec2 s, vec4 c) {
     if (b.w <= 0.0 || p.y < b.y - 1.0 || p.y > b.y + b.w + 1.0 || p.x < b.x - 1.0 || p.x > b.x + b.z + 1.0) return c;
     float fy = (p.y - b.y) / b.w;
     float x = p.x - b.x - u_segSlant * (1.0 - fy);
@@ -609,12 +585,11 @@ vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
         float ab = atan(qb.y, qb.x);
         float hatch = step(0.5, fract(ab * 30.0));
         float edge = cov(abs(bez) * k - 0.8);
-        float alpha = min(1.0, cov(-bez * k) * (0.4 + 0.35 * hatch) + 0.7 * edge);
-        c = over(vec4(0.8, 0.82, 0.88, alpha * mix(1.0, 0.53, u_referenceTrim)), c);
+        c = over(vec4(0.8, 0.82, 0.88, min(1.0, cov(-bez * k) * (0.4 + 0.35 * hatch) + 0.7 * edge)), c);
     }
     // the glass
     float dOut = 120.0 - length(q);
-    float dIn = length(q - vec2(57.0, -68.0)) - mix(180.0, 184.0, u_referenceTrim);
+    float dIn = length(q - vec2(57.0, -68.0)) - 180.0;
     float inside = rIn(min(dOut, dIn), ends, 2.0);
     if (inside > -1.5) {
         float f = clamp(dOut / max(dOut + max(dIn, 0.0), 1.0), 0.0, 1.0);        // 0 at the outer edge, 1 at the inner
@@ -622,7 +597,6 @@ vec4 gauge(vec2 p, vec4 g, float zones, vec4 c) {
         float lit = clamp((q.y - yv) * k + 0.5, 0.0, 1.0);                        // below the level line
         vec4 dark = vec4(0.55, 0.57, 0.63, 0.16);
         vec4 bright = vec4(mix(vec3(0.96, 0.97, 0.99), vec3(0.55, 0.57, 0.63), f), mix(1.0, 0.55, f));
-        bright.rgb *= mix(1.0, 0.67, u_referenceTrim);
         vec4 glass = mix(dark, bright, lit);
         float a = cov(-inside * k);
         c = over(vec4(glass.rgb, glass.a * a), c);
@@ -655,10 +629,10 @@ void main() {
     c = gauge(p, u_gaugeL, 0.0, c);
     c = gauge(pm, vec4(u_size.x - u_gaugeR.x, u_gaugeR.yzw), 1.0, c);
 
-    c = segbar(p, u_seg0, vec2(u_segLit.x, u_segMax.x), u_continuous.x, c);
-    c = segbar(p, u_seg1, vec2(u_segLit.y, u_segMax.y), u_continuous.y, c);
-    c = segbar(p, u_seg2, vec2(u_segLit.z, u_segMax.z), u_continuous.z, c);
-    c = segbar(p, u_seg3, vec2(u_segLit.w, u_segMax.w), u_continuous.w, c);
+    c = segbar(p, u_seg0, vec2(u_segLit.x, u_segMax.x), c);
+    c = segbar(p, u_seg1, vec2(u_segLit.y, u_segMax.y), c);
+    c = segbar(p, u_seg2, vec2(u_segLit.z, u_segMax.z), c);
+    c = segbar(p, u_seg3, vec2(u_segLit.w, u_segMax.w), c);
 
     // the map window between the rev blades ("Show Waze map inside the theme"): a rounded see-through hole
     if (u_hole.z > 0.0) {

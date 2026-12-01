@@ -1,20 +1,5 @@
 # Changes
 
-## 1.6.2
-
-- Accept a fresh explicit selector Park on head units that do not provide the primary gearbox signal.
-- Continue to require zero speed and clear BMW Check Control status.
-
-## 1.6.1
-
-- Report which required parked-test signal is missing, stale or unconfirmed.
-
-## 1.6.0
-
-- Added opt-in parked testing with Check Control, gear and speed gates.
-- Added an M340i label and distinct accents for the four Twin layouts.
-- Kept the factory bottom strip clear and removed Waze hosting from the test build.
-
 Newest first. Dates are when the build was pushed.
 
 ## Nov 28 2026

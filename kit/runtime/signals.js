@@ -59,34 +59,17 @@ async function watch(iface, instance, handlers, log, opts) {
         res.proxy = p;
         res.shutdown = () => Promise.resolve().then(() => p.shutdown && p.shutdown()).catch(() => {});
         const fields = Object.keys(handlers || {});
-        const maxAge = opts && opts.pollMaxAgeMs;
-        const pending = new Set();
-        const eventSequence = {};
         const fetchAll = () => fields.forEach((f) => {
-            if (!cfg.fields || !cfg.fields[f] || !cfg.fields[f].getter) return;
-            if (!maxAge) {
+            if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter) {
                 p.getValue(f, 3000).then((v) => handlers[f](v)).catch(() => {});
-                return;
             }
-            if (pending.has(f)) return;
-            pending.add(f);
-            const requestAt = Date.now();
-            const sequence = eventSequence[f];
-            const finish = () => pending.delete(f);
-            p.getValue(f, maxAge).then((v) => {
-                const age = Date.now() - requestAt;
-                if (res.available && sequence === eventSequence[f] && age >= 0 && age <= maxAge) handlers[f](v);
-            }).then(finish, finish);
         });
         await nativeTick(() => {
             try { return p.subscribeToAvailability((a) => { res.available = !!a; if (a) setImmediate(fetchAll); }); } catch (e) { return null; /* older binding */ }
         });
         for (const f of fields) {
             try {
-                await nativeTick(() => p.subscribe({ name: f, onReceive: (v) => {
-                        if (maxAge) eventSequence[f] = (eventSequence[f] || 0) + 1;
-                        try { handlers[f](v); } catch (e) { if (log) log.warn(iface + '.' + f + ': ' + e); }
-                    } }));
+                await nativeTick(() => p.subscribe({ name: f, onReceive: (v) => { try { handlers[f](v); } catch (e) { if (log) log.warn(iface + '.' + f + ': ' + e); } } }));
             } catch (e) {
                 if (log) log.warn('subscribe ' + iface + '.' + f + ': ' + e);
             }

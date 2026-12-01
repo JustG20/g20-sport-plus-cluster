@@ -35,8 +35,6 @@ const TYPES = {
     icon: ['icon'],
     swatch: [],
     swatchimg: [],
-    twinPanel: ['art'],
-    twinTach: ['profile', 'top', 'bottom', 'max'],
     boxes: ['boxes'],
     atext: ['text', 'font'],
     dial: ['measure'],

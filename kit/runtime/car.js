@@ -123,11 +123,7 @@ class Car {
             if (tick && !this.demoActive) this._emit(this.live, this.lastCar);
         };
         const watches = {};
-        const add = (iface, field, fn) => {
-            const fields = watches[iface] = watches[iface] || {};
-            const previous = fields[field];
-            fields[field] = previous ? (value) => { fn(value); previous(value); } : fn;
-        };
+        const add = (iface, field, fn) => { (watches[iface] = watches[iface] || {})[field] = fn; };
         if (groups.includes('rpm')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', (v) => put('rpm', sc('rpm', v.actualValueRPMEngineCrankshaft), true));
         if (groups.includes('temps')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature', (v) => { put('coolant', sc('temp', v.temperatureEngineDrive)); put('oil', sc('temp', v.temperatureEngineOilDrive)); });
         if (groups.includes('speed')) add('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', (v) => put('speed', sc('speed', v.speedVehicleCentreOfGravity), true));
@@ -155,12 +151,10 @@ class Car {
         // negative torque (engine braking while the rpm falls) counts as 0
         if (groups.includes('torque')) add('de.bmw.infotainment.drivingexcitement.FES', 'statusActualValueTorque2', (v) => { const tq = sc('torque', v.actualValueTorqueCrankshaft); put('torque', tq === null ? null : Math.max(0, tq)); });
         // extra[iface].$pollMs: re-read that interface's fields that often (signals.js), for fields the car never notifies
-        // extra[iface].$pollMaxAgeMs: reject slow reads and replies older than a notification
         // extra[iface].$instance: the instance to subscribe (the one its app.json "_instances" names), "1" by default
-        const pollMs = {}, pollMaxAgeMs = {}, inst = {};
+        const pollMs = {}, inst = {};
         Object.keys(extra || {}).forEach((iface) => Object.keys(extra[iface]).forEach((f) => {
             if (f === '$pollMs') pollMs[iface] = extra[iface][f];
-            else if (f === '$pollMaxAgeMs') pollMaxAgeMs[iface] = extra[iface][f];
             else if (f === '$instance') inst[iface] = extra[iface][f];
             else add(iface, f, extra[iface][f]);
         }));
@@ -168,7 +162,7 @@ class Car {
         // a while" doesn't mean "no car": once a signal's provider is there, stay on live data
         this.subs = [];
         this.t0 = Date.now();
-        Object.keys(watches).forEach((iface) => ctx.signals.watch(iface, inst[iface] || '1', watches[iface], this.log, pollMs[iface] ? { pollMs: pollMs[iface], pollMaxAgeMs: pollMaxAgeMs[iface] } : undefined)
+        Object.keys(watches).forEach((iface) => ctx.signals.watch(iface, inst[iface] || '1', watches[iface], this.log, pollMs[iface] ? { pollMs: pollMs[iface] } : undefined)
             .then((s) => { this.subs.push(s); this.log.info('signal ' + iface.split('.').pop() + (s.error ? ' error: ' + s.error : ' subscribed')); }));
 
         // demo feed (20 Hz) - also keeps the sim warm so switching is seamless. On a busy or

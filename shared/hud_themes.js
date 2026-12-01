@@ -106,15 +106,6 @@ const THEMES = {
         bg: [0, 0, 0, 255], panel: [0, 0, 0, 255], line: [205, 208, 214, 255], head: [255, 176, 0, 255],
         ink: [12, 12, 14, 255], accent: [226, 228, 232, 255], well: [0, 0, 0, 255],
     },
-    apex: {
-        name: 'Apex',
-        fg: [244, 244, 244, 255], dim: [150, 154, 160, 255], track: [255, 255, 255, 30], arc: [244, 244, 244, 255],
-        glow: 0, stripe: false,
-        bar: { low: [95, 177, 255], mid: [255, 196, 0], high: [255, 42, 42], midAt: 'shift' },
-        rev: { from: [95, 177, 255], to: [95, 177, 255] },
-        bg: [0, 0, 0, 255], panel: [11, 20, 34, 255], line: [54, 76, 106, 255], head: [95, 177, 255, 255],
-        ink: [12, 12, 14, 255], accent: [226, 228, 232, 255], well: [0, 0, 0, 255],
-    },
     // Drag (layout drag.json): a full-width shift bar, the 0-60 timer, green for go.
     drag: {
         name: 'Drag',
@@ -242,21 +233,6 @@ const THEMES = {
     },
 };
 // every theme: the shift-point red, used by "hot" (the gear and SHIFT at the shift point, the rev bar past it)
-// Each drive mode shares the silver gauge rails and red RPM marker.
-function twinTheme(name, accent) {
-    return Object.assign({}, THEMES.mdash, {
-        name,
-        garland: false,
-        accent,
-        bar: { low: [224, 37, 47], high: [222, 35, 45] },
-    });
-}
-
-THEMES.twin_eco = twinTheme('Twin Eco Pro', [97, 187, 224, 255]);
-THEMES.twin_comfort = twinTheme('Twin Comfort', [202, 209, 220, 255]);
-THEMES.twin_sport = twinTheme('Twin Sport', [233, 147, 93, 255]);
-THEMES.twin_sport_plus = twinTheme('Twin Sport Plus', [239, 85, 96, 255]);
-
 Object.keys(THEMES).forEach((k) => { THEMES[k].hot = [255, 42, 42, 255]; });
 
 // Redline layout (after cauliflowermossgrape's Redline app): rev bar segments ramp rev.from -> rev.to up to
