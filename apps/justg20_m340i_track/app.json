@@ -1,8 +1,8 @@
 {
   "id": "justg20_m340i_track",
   "title": "M340i Track",
-  "description": "A Bimmer Lab Cluster Themes 0.19.11 variant with an M340i Track layout in the M slot.",
-  "version": "0.19.11",
+  "description": "ID7 cluster themes with a dedicated M340i Track layout and independently configurable side panels.",
+  "version": "0.19.12",
   "vendor": "custom",
   "loggingId": "OTRK",
   "autostart": false,
@@ -113,6 +113,62 @@
   ],
   "settings": [
     {
+      "key": "trackLeft",
+      "label": "Track left panel",
+      "type": "choice",
+      "default": "gmeter",
+      "options": [
+        [
+          "gmeter",
+          "G-meter"
+        ],
+        [
+          "tires",
+          "Tire readings"
+        ],
+        [
+          "engine",
+          "Engine temperatures"
+        ],
+        [
+          "music",
+          "Music"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "trackRight",
+      "label": "Track right panel",
+      "type": "choice",
+      "default": "tires",
+      "options": [
+        [
+          "gmeter",
+          "G-meter"
+        ],
+        [
+          "tires",
+          "Tire readings"
+        ],
+        [
+          "engine",
+          "Engine temperatures"
+        ],
+        [
+          "music",
+          "Music"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
       "key": "hudLayout",
       "label": "Theme (when not by drive mode)",
       "type": "choice",
@@ -128,7 +184,7 @@
         ],
         [
           "m",
-          "M"
+          "M340i Track"
         ],
         [
           "mview",
@@ -206,7 +262,7 @@
         ],
         [
           "m",
-          "M"
+          "M340i Track"
         ],
         [
           "mview",
@@ -270,7 +326,7 @@
         ],
         [
           "m",
-          "M"
+          "M340i Track"
         ],
         [
           "mview",
@@ -334,7 +390,7 @@
         ],
         [
           "m",
-          "M"
+          "M340i Track"
         ],
         [
           "mview",
@@ -402,7 +458,7 @@
         ],
         [
           "m",
-          "M"
+          "M340i Track"
         ],
         [
           "mview",
@@ -470,7 +526,7 @@
         ],
         [
           "m",
-          "M"
+          "M340i Track"
         ],
         [
           "mview",
